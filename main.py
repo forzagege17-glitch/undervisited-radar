@@ -216,12 +216,18 @@ def choose_k(probs, kw, sims=2000):
         total_brk = rng.randint(lo, hi) if hi > lo else lo
         hits = [1 if rng.random() < p else 0 for p in top]
         total_brk = max(total_brk, sum(hits))
-        for k in range(max_k + 1):
-            if total_brk == 0:
-                esum[k] += 1.0 if k == 0 else 0.0
-            elif k > 0:
-                num_ = sum(RANK_W[i] for i in range(k) if hits[i])
-                esum[k] += num_ / RANK_CUM[max(k, min(total_brk, 10))]
+        if total_brk == 0:
+            esum[0] += 1.0
+            continue
+        pref = [0.0] * (max_k + 1)
+        run = 0.0
+        for i in range(max_k):
+            if hits[i]:
+                run += RANK_W[i]
+            pref[i + 1] = run
+        cap_t = min(total_brk, 10)
+        for k in range(1, max_k + 1):
+            esum[k] += pref[k] / RANK_CUM[k if k >= cap_t else cap_t]
     return max(range(max_k + 1), key=lambda k: esum[k])
 
 
